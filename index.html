@@ -1,1316 +1,262 @@
 <!DOCTYPE html>
 <html lang="tr">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>MISTAKE - RELOADED</title>
-    <style>
-        @import url('https://fonts.googleapis.com/css2?family=Share+Tech+Mono&family=Orbitron:wght@900&display=swap');
-        
-        :root {
-            --neon-pink: #ff0055;
-            --neon-blue: #00f3ff;
-            --neon-red: #ff3333; 
-            --neon-yellow: #ffdd00; 
-            --bg-dark: #050505;
-            --font-main: 'Share Tech Mono', monospace; 
-        }
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>MISTAKE - RE-OPTIMIZED</title>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Orbitron:wght@600;800&display=swap');
+*{margin:0;padding:0;box-sizing:border-box}
+body{background:#050505;color:#fff;font-family:'Orbitron',sans-serif;overflow:hidden;cursor:crosshair !important}
+canvas{position:fixed;top:0;left:0;z-index: 1;}
 
-        * { margin: 0; padding: 0; box-sizing: border-box; user-select: none; }
-        
-        body {
-            background: var(--bg-dark);
-            color: #fff;
-            font-family: var(--font-main);
-            overflow: hidden;
-            height: 100vh;
-        }
+/* === ARAYÜZ === */
+#ui{position:fixed;top:0;left:0;width:100%;height:100%;z-index:10;pointer-events:none}
+.screen{display:none;flex-direction:column;align-items:center;justify-content:center;height:100vh;background:rgba(0,0,0,0.85);backdrop-filter:blur(8px);text-align:center;pointer-events:auto; transition: opacity 0.5s;}
+.screen.active{display:flex}
 
-        canvas { 
-            position: fixed; top: 0; left: 0; 
-            z-index: 1; 
-            width: 100%;
-            height: 100%;
-            background-color: var(--bg-dark); 
-        }
+/* === SAĞ TARAF SIRALAMA === */
+#sideLeaderboard {
+    position: fixed;
+    right: 20px;
+    top: 50%;
+    transform: translateY(-50%);
+    width: 280px;
+    height: 60vh;
+    background: rgba(0, 20, 10, 0.6);
+    border: 2px solid #00ffcc;
+    border-radius: 15px;
+    box-shadow: 0 0 20px rgba(0, 255, 204, 0.2);
+    padding: 15px;
+    z-index: 5;
+    overflow: hidden;
+    backdrop-filter: blur(5px);
+    display: none; 
+    pointer-events: auto;
+}
 
-        /* UI KATMANLARI */
-        #ui-layer {
-            position: fixed; top: 0; left: 0; width: 100%; height: 100%;
-            z-index: 10; pointer-events: none;
-            display: flex; flex-direction: column;
-        }
+#sideLeaderboard h3 { color: #00ffcc; text-align: center; border-bottom: 1px solid #00ffcc; padding-bottom: 10px; margin-bottom: 10px; font-size: 18px; text-shadow: 0 0 10px #00ffcc;}
+#sideList { list-style: none; font-size: 12px; overflow-y: auto; max-height: 50vh; }
+#sideList li { display: flex; justify-content: space-between; padding: 6px 0; border-bottom: 1px solid rgba(0,255,204,0.1); color: #fff;}
 
-        .screen {
-            position: absolute; top: 0; left: 0; width: 100%; height: 100%;
-            display: none; pointer-events: auto;
-            backdrop-filter: blur(5px); 
-        }
+/* === BUTONLAR & INPUT === */
+button{padding:14px 45px;font-size:24px;background:#ff0044;color:#000;border:none;border-radius:14px;cursor:pointer;font-weight:800;margin:12px;box-shadow:0 0 30px #ff0044;transition:0.3s;pointer-events:auto}
+button:hover{transform:scale(1.1);box-shadow:0 0 50px #ff2266}
+input{padding:12px;font-size:20px;background:rgba(255,255,255,0.1);border:2px solid #ff0044;border-radius:12px;color:#fff;text-align:center;margin:12px;pointer-events:auto}
 
-        .screen.active { display: flex; }
+/* === HUD === */
+#hud{position:fixed;z-index:20;pointer-events:none; width: 100%; top: 0;}
+#levelInfo{position: absolute; top:20px;left:20px;font-size:18px;background:rgba(255,0,68,0.1);padding:8px 16px;border-radius:8px;border:1px solid #ff0044}
+#puan{position: absolute; top:20px;right:20px;font-size:24px;background:rgba(0,255,204,0.1);padding:8px 16px;border-radius:8px;border:1px solid #00ffcc}
+#hataCarpan{position: absolute; top:70px;left:20px;font-size:16px;background:rgba(255,0,68,0.1);padding:8px 16px;border-radius:8px;border:1px solid #ff0044}
 
-        /* --- BAŞLANGIÇ EKRANI --- */
-        #start-screen {
-            flex-direction: row;
-            background: radial-gradient(circle at center, rgba(0,0,0,0.4), #000000); 
-            justify-content: center; 
-            align-items: center; 
-        }
-
-        .center-content {
-            position: absolute;
-            left: 50%;
-            top: 50%;
-            transform: translate(-50%, -50%); 
-            display: flex;
-            flex-direction: column;
-            align-items: center;
-            pointer-events: auto;
-        }
-        
-        /* ⚙️ SIRALAMA PENCERESİ GÜNCELLEMELERİ ⚙️ */
-        .right-panel {
-            position: absolute;
-            top: 50%;
-            left: 5%; 
-            transform: translateY(-50%);
-            width: 400px; 
-            max-height: 400px; 
-            background: rgba(0, 0, 0, 0.85);
-            display: flex; flex-direction: column;
-            padding: 20px 15px; 
-            border: 2px solid var(--neon-blue); 
-            pointer-events: auto;
-        }
-        
-        /* 🌟 MISTAKE BAŞLIK ANİMASYONU TANIMI 🌟 */
-        @keyframes pulse {
-            0% { opacity: 0.7; text-shadow: 0 0 10px var(--neon-pink), 0 0 30px var(--neon-pink), 0 0 50px var(--neon-pink); }
-            50% { opacity: 1; text-shadow: 0 0 20px var(--neon-pink), 0 0 50px var(--neon-pink), 0 0 80px var(--neon-pink); }
-            100% { opacity: 0.7; text-shadow: 0 0 10px var(--neon-pink), 0 0 30px var(--neon-pink), 0 0 50px var(--neon-pink); }
-        }
-
-        h1 {
-            font-size: clamp(60px, 8vw, 120px);
-            background: linear-gradient(to bottom, #fff, var(--neon-pink));
-            -webkit-background-clip: text; color: transparent;
-            text-shadow: 0 0 50px var(--neon-pink);
-            margin-bottom: 30px;
-            animation: pulse 3s infinite; 
-            font-family: 'Orbitron', sans-serif;
-        }
-
-        button {
-            padding: 15px 40px;
-            font-size: 20px;
-            font-family: var(--font-main);
-            font-weight: 900;
-            background: rgba(0,0,0,0.5);
-            color: #fff;
-            border: 2px solid #fff;
-            box-shadow: 0 0 15px rgba(255,255,255,0.2);
-            cursor: pointer;
-            transition: 0.3s;
-            text-transform: uppercase;
-            letter-spacing: 2px;
-            margin: 10px;
-            border-radius: 5px;
-        }
-
-        button.primary {
-            border-color: var(--neon-pink);
-            color: var(--neon-pink);
-            box-shadow: 0 0 15px var(--neon-pink);
-        }
-
-        /* --- HUD (Oyun İçi Arayüz) --- */
-        #hud {
-            position: fixed; 
-            top: 20px;
-            right: 20px; 
-            display: flex; 
-            flex-direction: column; 
-            align-items: flex-end;
-            z-index: 100;
-            font-size: 16px;
-            display: none; 
-            pointer-events: none;
-        }
-
-        .hud-box {
-            background: rgba(0, 0, 0, 0.7);
-            padding: 10px 15px;
-            margin-bottom: 8px; 
-            border-right: 2px solid var(--neon-blue);
-            border-top: 1px solid rgba(0,243,255,0.2);
-            border-bottom: 1px solid rgba(0,243,255,0.2);
-            box-shadow: 0 0 10px rgba(0, 243, 255, 0.2);
-            text-transform: uppercase;
-        }
-        
-        /* --- SIRALAMA TABLOSU --- */
-        .lb-header {
-            color: var(--neon-blue);
-            font-size: 18px; 
-            text-align: center; 
-            margin-bottom: 10px;
-            text-shadow: 0 0 8px var(--neon-blue);
-            border-bottom: 1px solid rgba(0,243,255,0.3);
-            padding-bottom: 8px;
-            font-weight: bold;
-        }
-        
-        #leaderboard-box {
-            max-height: 340px; 
-            overflow-y: auto; 
-            border: 1px solid var(--neon-blue);
-            background: rgba(0, 243, 255, 0.05);
-            padding: 5px 10px; 
-            border-radius: 8px;
-            font-size: 13px; 
-        }
-
-        .lb-grid-header, .lb-row {
-            display: grid;
-            grid-template-columns: 30px 1fr 70px 40px 45px; 
-            padding: 5px 0;
-            font-size: 13px;
-            font-weight: bold;
-            border-bottom: 1px solid rgba(255,255,255,0.05);
-            align-items: center; 
-        }
-        
-        .lb-rank { color: var(--neon-pink); font-weight: bold; }
-        
-        /* ⚪ İlk 3 hariç isimler beyaz */
-        .lb-nick { 
-            color: #fff; 
-            overflow: hidden; 
-            white-space: nowrap; 
-            text-overflow: ellipsis; 
-            transition: 0.3s; 
-        }
-        .lb-score { color: var(--neon-blue); text-align: right; font-weight: bold; }
-        .lb-errors { color: var(--neon-red); text-align: center; }
-        .lb-level { color: #00f3ff; text-align: center; }
-
-
-        /* 👑 İLK 3 ANİMASYON TANIMLARI 👑 */
-        @keyframes pulse-gold {
-            0% { text-shadow: 0 0 5px #ffcc00, 0 0 15px rgba(255, 204, 0, 0.7); opacity: 0.8; }
-            50% { text-shadow: 0 0 10px #ffcc00, 0 0 30px rgba(255, 204, 0, 0.9); opacity: 1.0; }
-            100% { text-shadow: 0 0 5px #ffcc00, 0 0 15px rgba(255, 204, 0, 0.7); opacity: 0.8; }
-        }
-        @keyframes pulse-silver {
-            0% { text-shadow: 0 0 4px #c0c0c0, 0 0 10px rgba(192, 192, 192, 0.6); opacity: 0.8; }
-            50% { text-shadow: 0 0 8px #c0c0c0, 0 0 20px rgba(192, 192, 192, 0.8); opacity: 1.0; }
-            100% { text-shadow: 0 0 4px #c0c0c0, 0 0 10px rgba(192, 192, 192, 0.6); opacity: 0.8; }
-        }
-        @keyframes pulse-bronze {
-            0% { text-shadow: 0 0 3px #cd7f32, 0 0 8px rgba(205, 127, 50, 0.5); opacity: 0.8; }
-            50% { text-shadow: 0 0 6px #cd7f32, 0 0 15px rgba(205, 127, 50, 0.7); opacity: 1.0; }
-            100% { text-shadow: 0 0 3px #cd7f32, 0 0 8px rgba(205, 127, 50, 0.5); opacity: 0.8; }
-        }
-        
-        /* 1. Sıra: Altın Neon ve Animasyon */
-        .lb-nick-1 {
-            color: #ffcc00; 
-            font-size: 16px;
-            transform: scale(1.1);
-            animation: pulse-gold 2s infinite alternate;
-        }
-        
-        /* 2. Sıra: Gümüş Neon ve Animasyon */
-        .lb-nick-2 {
-            color: #c0c0c0; 
-            font-size: 15px;
-            animation: pulse-silver 2.2s infinite alternate;
-        }
-        
-        /* 3. Sıra: Bronz Neon ve Animasyon */
-        .lb-nick-3 {
-            color: #cd7f32; 
-            font-size: 14px;
-            animation: pulse-bronze 2.4s infinite alternate;
-        }
-        
-        .lb-row-top3 {
-             height: 30px; 
-        }
-        
-        /* --- OYUN SONU EKRANI --- */
-        #game-over-screen {
-            justify-content: center;
-            align-items: center;
-            background: rgba(0, 0, 0, 0.85);
-        }
-        
-        .go-content {
-            background: rgba(0, 0, 0, 0.95);
-            padding: 40px 60px;
-            border: 3px solid var(--neon-pink);
-            border-radius: 10px;
-            box-shadow: 0 0 50px var(--neon-pink);
-            text-align: center;
-            opacity: 0;
-            transition: opacity 0.5s; 
-        }
-        .go-content.visible {
-            opacity: 1; 
-        }
-
-        /* İsim Girişi Kutusu Stili */
-        #player-nick {
-            margin: 25px auto; 
-            padding: 10px 15px;
-            font-size: 18px;
-            width: 250px;
-            text-align: center;
-            font-family: var(--font-main);
-            color: var(--neon-blue);
-            background: rgba(0, 0, 0, 0.7);
-            border: 2px solid var(--neon-blue);
-            box-shadow: 0 0 15px rgba(0, 243, 255, 0.5);
-            outline: none;
-            transition: 0.3s;
-        }
-
-        #player-nick:focus {
-            box-shadow: 0 0 25px var(--neon-pink);
-            border-color: var(--neon-pink);
-        }
-        
-        .button-group {
-            display: flex;
-            justify-content: center;
-            margin-top: 15px; 
-        }
-        
-        /* ⚙️ AYARLAR BUTONU VE PENCERESİ */
-        #settings-button {
-            position: fixed;
-            bottom: 20px;
-            left: 20px;
-            font-size: 30px;
-            background: none; 
-            border: none;    
-            color: var(--neon-blue);
-            cursor: pointer;
-            z-index: 15;
-            text-shadow: 0 0 10px rgba(0, 243, 255, 0.7); 
-            transition: transform 0.3s;
-            pointer-events: auto;
-            padding: 0; 
-        }
-
-        #settings-button:hover {
-            transform: rotate(90deg) scale(1.1); 
-        }
-        
-        #settings-panel {
-            position: fixed;
-            bottom: 80px; 
-            left: 20px;
-            width: 300px;
-            padding: 15px;
-            background: rgba(0, 0, 0, 0.85);
-            border: 2px solid var(--neon-blue);
-            border-radius: 8px;
-            transform-origin: 0% 100%;
-            transform: scale(0) rotate(45deg); 
-            opacity: 0;
-            transition: transform 0.4s ease-out, opacity 0.4s ease-out;
-            pointer-events: none; 
-            z-index: 14;
-        }
-        
-        #settings-panel.open {
-            transform: scale(1) rotate(0deg);
-            opacity: 1;
-            pointer-events: auto;
-        }
-        
-        .setting-item {
-            display: flex;
-            justify-content: space-between;
-            align-items: center;
-            padding-bottom: 5px;
-            border-bottom: 1px dotted rgba(255, 255, 255, 0.1);
-            font-size: 14px;
-        }
-        
-        #settings-panel > .setting-item { margin-top: 15px; }
-
-    </style>
+@keyframes flash-red { 0%, 100% { background: rgba(255,0,68,0.1); } 50% { background: rgba(255,0,68,0.5); } }
+.error-flash { animation: flash-red 0.3s ease-in-out; }
+</style>
 </head>
 <body>
 
-<canvas id="gameCanvas"></canvas>
-<div id="error-flash" style="position: fixed; top: 0; left: 0; width: 100%; height: 100%; background-color: rgba(255, 0, 0, 0.3); opacity: 0; transition: opacity 0.05s; z-index: 200; pointer-events: none;"></div>
+<canvas id="c"></canvas>
 
-<div id="ui-layer">
-    
-    <div id="start-screen" class="screen active">
-        <div class="center-content">
-            <h1>MISTAKE</h1>
-            <button id="btn-start" class="primary">BAŞLA</button>
-        </div>
-        
-        <div class="right-panel">
-            <div class="lb-header">SIRALAMA</div> 
-            <div id="leaderboard-box">
-                <div style="text-align:center; color:#666; padding:20px;">Yükleniyor...</div>
-            </div>
-        </div>
+<div id="sideLeaderboard">
+    <h3>TOP 100</h3>
+    <ul id="sideList"></ul>
+</div>
+
+<div id="ui">
+    <div id="start" class="screen active">
+        <h1 style="font-size:80px; text-shadow:0 0 20px #ff0044;">MISTAKE</h1>
+        <button id="basla">OYUNA BAŞLA</button>
     </div>
 
-    <div id="hud">
-        <div class="hud-box" id="hud-level">BÖLÜM 1</div>
-        <div class="hud-box">PUAN: <span id="hud-score" style="color:var(--neon-blue)">0</span></div>
-        <div class="hud-box">HATA: <span id="hud-errors" class="error-count">0</span></div>
-        <div class="hud-box">ÇARPAN: <span id="hud-multiplier" class="multiplier">1.00x</span></div>
-        <div class="hud-box" id="hud-progress">0 / 10</div>
+    <div id="levelComplete" class="screen">
+        <h2>BÖLÜM <span id="levelNum">1</span> TAMAM!</h2>
+        <button id="nextLevel">SONRAKİ BÖLÜM</button>
     </div>
 
-    <div id="game-over-screen" class="screen">
-        <div class="go-content" id="go-content">
-            <h2 style="font-size: 40px; color: var(--neon-pink); margin-bottom: 20px;">OYUN BİTTİ</h2>
-            <p style="font-size: 24px; margin-bottom: 10px;">TOPLAM PUAN: <span id="final-score" style="color:var(--neon-blue)">0</span></p>
-            <p style="font-size: 16px; color:#aaa;">BÖLÜM: <span id="final-level" style="color:#00f3ff">1</span> | HATA: <span id="final-errors" style="color:red">0</span> | ÇARPAN: <span id="final-multiplier">1.00x</span></p>
-            
-            <input type="text" id="player-nick" maxlength="12" placeholder="İSİM GİRİNİZ">
-            
-            <div class="button-group">
-                <button id="btn-save" class="primary">KAYDET</button>
-                <button id="btn-menu">MENÜYE DÖN</button>
-            </div>
-        </div>
+    <div id="bitti" class="screen">
+        <h1>OYUN BİTTİ</h1>
+        <p style="font-size:30px">PUAN: <span id="toplamPuan">0</span></p>
+        <input id="nick" placeholder="NİCK GİR" maxlength="12">
+        <button id="gonder">KAYDET</button>
+        <button id="tekrarOyna" style="background:#444">YENİDEN DENE</button>
     </div>
 </div>
 
-<button id="settings-button" aria-label="Ayarlar">⚙️</button>
-
-<div id="settings-panel">
-    
-    <div class="setting-item">
-        <span>EFEKT SES SEVİYESİ:</span>
-        <span id="volume-label">100</span>
-    </div>
-    <div id="volume-control">
-        <input type="range" id="volume-range" min="0" max="100" value="100">
-    </div>
-
-    <div class="setting-item">
-        <label for="skip-wait">BÖLÜM BEKLEMESİNİ KAPAT</label>
-        <input type="checkbox" id="skip-wait">
-    </div>
+<div id="hud">
+    <div id="levelInfo">BÖLÜM 1</div>
+    <div id="puan">PUAN: 0</div>
+    <div id="hataCarpan">HATA: 0 | ÇARPAN: 1.00x</div>
 </div>
 
 <script>
-/**
- * MISTAKE - RELOADED
- */
+const c=document.getElementById('c'), ctx=c.getContext('2d');
+let w,h,totalScore=0,currentLevel=1,wordsToComplete=10,completedWordsTotal=0;
+let aktifKelimeler=[],lazerler=[],oyunBasladi=false,isGameOver=false;
+let hataSayisi=0,hizCarpani=1.0,spawnTimer=0;
+const API_URL = "https://mistake-leaderboard.deno.dev";
 
-const DENO_API_URL = 'https://junkas1-mistake-68.deno.dev'; 
+const KELIMELER = ["Elma", "Armut", "Kitap", "Bilgisayar", "Yazılım", "Güneş", "Deniz", "Orman", "Kalem", "Çiçek", "Okul", "Türkiye", "Dünya", "Yıldız", "Müzik", "Oyun", "Kahve", "Telefon", "Araba", "Bebek", "Zaman", "Hayat", "Huzur", "Sevgi", "Yemek", "Şehir", "Resim", "Şarkı", "Dostluk", "Sabah", "Akşam", "Bahar", "Kış", "Bulut", "Yağmur", "Toprak", "Yaprak", "Rüzgar", "Gölge", "Ateş", "Demir", "Altın", "Gümüş", "Işık", "Karanlık", "Kapı", "Pencere", "Masa", "Bardak", "Kaşık"];
 
-// Kelime bazlı puanlama için yeni sabit
-const BASE_POINTS_PER_LETTER = 10; 
-// >>> KULLANICI İSTEĞİ 1: Çarpan artışını 1.02 yap <<<
-const ERROR_MULTIPLIER_BASE = 1.02; 
+function resize(){w=c.width=window.innerWidth;h=c.height=window.innerHeight;}
+resize(); window.addEventListener('resize',resize);
 
-// Yeni kelime listesi
-const KELIMELER = [
-    "masa","çanta","bahçe","araba","kablo","karga","balık","simit","kıyı","kazak","bilet","yıldız","duman","çorap","kalem","saman","tarla","gölge","bıçak","soğan","deniz","orman","tavan","çocuk","gülme","pencere","çimen","aroma","sokak","çukur","kavun","dudak","güven","kültür","hüzün","sandal","gömlek","ceviz","buhur","göbek","kiraz","kadeh","tavuk","koyun","eşlik","kertenkele","fırça","mermi","yumurta","zambak","gökyüzü","maymun","çekiç","tablo","çerçeve","kavanoz","merdiven","anahtar","kaplan","sünger","tencere","kova","tarak","çakmak","kerten","yumruk","paspas","halı","etraf","gemi","görev","defter","kitap","makas","çatal","kaşık","tabak","peçete","zeytin","peynir","köfte","tatlı","börek","çorba","pirinç","mendil","silgi","dosya","kutu","çıta","salça","kabak","şemsiye","aralık","keman","davul","zurna","yorgan","yastık","battaniye","koltuk","sandalye","sehpa","buzluk","fırın","ocak","buhar","çaydanlık","şampuan","sabun","havlu","ayna","dolap","kırlent","nefes","çeyrek","yarım","sayıcı","yolcu","yığın","karşı","çizgi","banka","kredi","cüzdan","gönderi","kargo","arşiv","kalıp","yaprak","çiçek","tohum","balon","nehir","dere","kanyon","ova","çöl","göl","kıyı","rüzgar","yağmur","karanlık","ışıldak","kirpik","eylem","öneri","vergi","kural","yönetim","toplum","halka","pazar","market","mağaza","kasa","fiş","makbuz","kırıntı","çöp","kavanoz","kavanoz","süzgeç","tornavida","kerpeten","çivi","vida","perde","kolye","bilezik","yüzük","küpe","kazma","kürek","saban","çekiç","zımpara","deterjan","yapıştırıcı","mandal","iplik","çember","sarma","zihin","akıl","fikir","düşünce","hayal","umut","sevgi","özlem","korku","öfke","sevinç","merak","sürpriz","şüphe","heyecan","gurur","kıskançlık","saygı","vicdan","talep","yetenek","beceri","alışkanlık","işlem","sistem","düzen","plan","taslak","amaç","hedef","başarı","gelişim","deneme","yanıt","cevap","sahne","perde","oyuncu","seyirci","alkış","tiyatro","sinema","kamera","ekran","projeksiyon","klavye","fare","hoparlör","kulaklık","mikrofon","yazıcı","toner","fişek","proje","kayıt","yazılım","şifre","bilgi","bağlantı","süreç","kulübe","ambar","depo","raf","kutu","torba","kap","şişe","bidon","testi","tabure","zımba","kalemtıraş","çizim","palet","fırça","boya","tuval","çivi","pompa","rende","keşif","yolculuk","tatil","seyahat","otel","bilet","güzergah","durak","istasyon","peron","otobüs","taksi","uçak","gemi","liman","kaptan","şoför","şerit","trafik","kavşak","yaya","köprü","tünel","yol","şerit","asfalt","çukur","set","çizgi","tarife","ücret","fatura","makbuz","toprak","kum","çakıl","çakmaktaşı","çakı","bıçak","makas","testere","kanca","halat","çadır","kapsül","torpil","merhem","sargı","bandaj","çorap","pantolon","kazak","gömlek","ceket","palto","ayakkabı","bot","çizme","kemer","şapka","bere","eldiven","atkı","cüzdan","çantacı","çanta","askı","fermuar","düğme","yaka","ilmek","örgü","iplik","tığ","şiş","örgücü","pasta","çikolata","şeker","lokum","bisküvi","kek","puding","marmelat","reçel","pekmez","helva","tahin","susam","fındık","fıstık","ceviz","badem","kayısı","üzüm","erik","kiraz","vişne","dut","nar","kahve","çaycı","çaydanlık","demlik","fincan","bardak","tabak","tepsi","sürahi","kavanoz","konserve","maden","çelik","alüminyum","plastik","kumaş","deri","kuyruk","kanat","pençe","tırnak","kuyruk","kılçık","kertenkele","bukalemun","serçe","kırlangıç","leylek","karınca","arıcı","sinek","örümcek","kurtçuk","tavşan","tilki","çakal","kurt","ayı","kaplan","aslan","balina","yunus","fok","martı","şahin","doğan","kartal","kömür","çakıl","çakmak","kavanoz","sünger","yastık","battaniye","sazlık","kaygan","sazlık","eğlence","yemek","tarhana","köfteci","çoban","çubuk","düğme","fermuar","sokak","cadde","meydan","kordon","yokuş","vadı","tepki","görevli","yönetici","kaptan","yolculuk","işaret","durum","bilinç","seçenek","koşul","ölçek","kıyas","şekil","örnek","çözüm","bütün","parça","yapı","çatı","duvar","zemin","teras","mermer","tuğla","çimento","harç","kiriş","kolon","rafya","çerçeve","şemsiye","fırtına","gökgürültü","şimşek","yayla","dereye","çamlık","kanyon","kayalık","çölleşme","fidan","oduncu","bahçıvan","bostan","ekili","çayırlık","otlak","meraya","otlama","serpmek","kaynatmak","kavurmak","doğramak","karıştırmak","pişirmek","soğutmak","buzlamak","dilimlemek","yoğurmak","kızartmak","karabiber","kekik","nane","maydanoz","fesleğen","çemen","tarçın","zencefil","zerdeçal","defne","hibrit","aroma","bileşen","karışım","çözünür","durultma","süzme","kıvam","katman","bant","paket","ambar","koli","palet","çeki","dosya","arsiv","katalog","liste","tablo","kılavuz","harita","çizim","tasarım","prototip","model","şablon","pano","çizelge","safha","hamle","denge","doku","ahenk","ritim","tempo","melodi","ezgi","koridor","balkon","otobüs","servis","dolmuş","metro","tramvay","tünel","gişe","biletçi","şoförlük","motorcu","sektör","ticaret","sanayi","piyasa","kâr","zarar","stok","ambar","sevkiyat","irsaliye","üretim","imalat","işçilik","atölye","fabrika","tesis","çalışma","mesai","vardiya","girişim","şirket","kırtasiye","gelir","gider","beyan","kayıt","arşivci","inceleme","rapor","önerge","taslak","onay","ret","ölçüm","kontrol","dönüş","akış","sistem","kulüp","dernek","vakıf","toplantı","kongre","seminer","etkinlik","festival","gösteri","yürüyüş","kortej","ziyaret","tören","karşılama","çıkış","giriş","kabul","çanta","yolculuk","rota","sefer","liman","iskele","kaptan","tayfa","güverte","gemi","yüzen","batık","sal","yelken","kürek","sınır","kontrol","nöbet","devriye","karakol","birim","ekip","merkez","acil","ambulans","hasta","tedavi","yatak","serum","ilaç","reçete","bandaj","pansuman","ateş","nabız","solunum","klinik","poliklinik","röntgen","film","grafik","çizgi","ölçü","hesap","toplama","çıkarma","çarpma","bölme","işlem","katsayı","oran","orantı","dizi","kural","tanım","örn","bilgi","liste","alan","hacim","değer","miktar","boyut","paket","küme","doku","lif","kütle","yoğunluk","buhar","duman","yakıt","motor","şanzıman","janta","lastik","rot","salıncak","far","sinyal","ayna","tırnak","kıymık","zar","kıkırdak","doku","kas","sinir","bağ","damar","hücre","doktor","hemşire","eczane","ölçek","kıvam","uygulama","donanım","yazılım","arayüz","sürüm","haber","gündem","gazete","dergi","manşet","yazar","yorum","kanal","anten","radyo","mikser","kamera","tripod","ışık","stüdyo","merkez","büro","düzen","takım","çember","bilek","dirsek","omuz","kalça","sinema","salonu","bilet","gişe","perde","koltuk","yorumcu","izleyici","şarkı","müzik","nota","ton","kayıt","albüm","opera","bale","tiyatro","oyun","prova","sahne","perde","dekor","aksesuar","avize","kutuplaşma","denge","korkuluk","mezarlık","lahit","kabir","ziyaretçi","çelenk","çiçekçi","baharatçı","nakliye","uçuş","kaptan","denetçi","kontrolör","kılavuz","haritalama","yönlendirme","panel","sayaç","gösterge","kumanda","tuş","kutu","makara","yay","makine","tasma","kayış","çark","verici","alıcı","anten","hoparlör","kulaklık","amfi","modem","yazıcı","tarayıcı","sunucu","veritabanı","sorgu","döngü","depolama","ortam","çözücü","kaynak","çevrim","parola","kimlik","oturum","ayar","kiralık","araç","ekipman","parça","tasarruf","birikim","katalog","gönderi","posta","zarf","pul","paket","kolye","bilezik","madalya","anahtarlık","kutu","sepet","şişe","metal","kalıp","kanca","kablo","fiş","priz","adaptör","üstlük","pantolon","etek","gömlek","çorap","ayakkabı","terlik","çizme","palto","pijama","gecelik","eşofman","yedek","çelik","kanıt","bulgu","notlar","yönerge","ısınma","soğuma","kaynama","durgun","çalkantı","yanardağ","atmosfer","güneşlik","zamanlama","program","rehber","defter","mühür","kalemlik","zımba","geçiş","izleme","arka","çiftlik","ahır","çoban","çobanlık","ördek","kaz","horoz","barınak","kulübe","tasma","yemlik","suluk","çim biçme","toplama","serpiştirme","armağan","miras","paylaşım","balçık","çamur","kayık","sahil","kıyafet","çevre","doğal","ormanlık","kayın","meşe","çınar","dutluk","çardak","çardakçı","fidanlık","bahçeci","seracı","fidancı","sulama","damlama","yağmurlama","hortum","musluk","pimaş","künk","kuyu","pompa","jeneratör","havaalanı","kalkış","iniş","görevli","kontuar","bavul","çantacı","pasaport","kimlik","ruhsat","numara","kuşluk","akşamüstü","şafak","tanyeri","günbatımı","günorta","alaca","karanlık","ay ışığı","gölcük","yaygın","zenginlik","fakirlik","cesaret","kararlılık","sabırlı","uyumlu","dürüst","nazik","kibar","sakin","hırslı","çalışkan","tembel","dalgın","unutkan","cesur","ürkek","telaşlı","şaşkın","baharat","bulyon","şekerlik","tuzluk","kapak","kaplama","tencere","kalbur","öğütücü","aktarlık","kuyumcu","manav","bakkal","şarküteri","fırıncı","pazarcı","tezgâhtar","kasiyer","müdürlük","yönetmelik","duyuru","işlemci","bellek","disk","kayıtçı","arşivleme","sürücü","çalıştırıcı","denetleme","sunum","belge","çözümleme","grafikçi","tasarımcı","yazılımcı","mimar","tekniker","usta","çırak","ambarcı","depo","rafçı","stokçu","kırılması","onarma","tamirat","tesisat","doğalgaz","boru","vana","bağlantı","sızdırma","yalıtım","kaplama","çatıcılık","boyahane","işçilik","üretken","verimli","eksiksiz","tamamlanmış","hazırlık","kontrolcü","izleme","değerlendirme","fişleme","dosyalama","klasör","evrak","for","form","raporlama","döküm","çözüm","içerik","paylaşım","görsel","şablon","dizgi","pencere","ayarlar","bileşen","modül","yenilik","geliştirme","test","deneme","tasarım","çizimci","maket","heykel","galeri","sergi","atölye","çıraklık","usta","çırpıcı","karıştırıcı","karıştırma","süzgeç","tava","tencere","sap","gövde","kaplama","çelikçi","metalci","kalay","bakır","pirinç","demirci","dökümcü","çarkçı","kaynakçı","kılavuzluk","yönlendirme","işaretçi","ölçer","metre","kumpas","çıpa","halat","bağlantı","kasnak","vida","cıvata","somun","pense","kargaburun","kerpeten","tornavida","rende","rendeleme","kazıyıcı","çakı","testere","jig","ayarlı","çarklı","kaplama","maskeleme","boyama","baskı","kopya","tarama","uygulama","kayıt","akış","şablon","modelci","mizanpaj","renkli","renksiz","yoğun","hafif","berrak","bulanık","katı","sıvı","gaz","erime","donma","buharlaşma","çözünme","birleşim","tepkime","ısıtma","soğutma","öğütme","kaynatma","pişirme","kızartma","haşlama","fermente","mayalama","katkı","kemik","iskelet","doku","bağ","kıkırdak","bilek","göğüs","omurga","kaburga","çene","kulak","burun","gözlük","mercek","çerçeve","kulplu","saplama","çatlak","yarık","çukur","gözlem","inceleme","analiz","yorumlama","tartışma","toplantı","oturum","panel","konferans","seminer","atölye","çalıştay","fikir","öneri","tasarı","plan","proje","takvim","program","günlük","çizelge","liste","madde","özet","notlar","gelişme","duyuru","bildirim","kayıt","dosya","fihrist","arşiv","kapasite","hacim","yoğunluk","kütle","genişlik","yükseklik","derinlik","uzunluk","kalınlık","ağırlık","denge","ölçüm","ayar","ayarcı","kontrol","düzenek","araç","ekipman","donanım","işletme","hizmet","bakım","onarım","kalibrasyon","iletim","bağlantı","devre","akım","enerji","batarya","pil","kablo","priz","fiş","adaptör","anahtar","sensör","motor","şanzıman","tank","kombi","radyatör","baca","yükleme","boşaltma","taşıma","nakliye","kargo","ambar","istif","palet","palettepe","forklift","vinç","kulakçık","mandal","koli","poşet","paket","karton","çeşme","musluk","pompa","çark","geçit","giriş","çıkış","kilit","mandal","sürgü","kapı","pencere","cumbalı","pervaz","menteşe","çerçeve","duvar","sıva","boya","fayans","döşeme","tavan","taban","zemin","merdiven","küpeşte","korkuluk","banyo","lavabo","musluk","ayna","çamaşır","deterjan","leke","kova","fırça","süpürge","paspas","kovalık","çöpçü","torba","atık","geri dönüşüm","çevrim","ısıl","ısıtıcı","termostat","sensör","duman","yangın","alarm","tırmık","kürek","tırpan","saban","toprak","çim","çayır","çayırkuşu","çitlembik","sümbül","narcissus","kardelen","menekşe","lale","orkide","yosunluk","damlacık","zerrecik","damıtma","süzme","kaynak","ırmak","nehir","çay","derinlik","yükseklik","ölçek","porsiyon","tabak","kase","kavanoz","kapak","balon","baloncuk","damar","kılcal","temizlik","çamaşırlık","mutfak","fırıncı","yemeklik","tehlike","gözetim","denetçi","kontrol","görev","vardiya","sermaye","yatırım","borsa","piyasa","ihracat","ithalat","katalog","envanter","fişleme","ödeme","havale","dekont","kasa","kârhane","üretim","imalat","serim","montaj","tasnif","sıralama","paketleme","bölme","çözme","aktar","aktarım","iletişim","anten","verici","alıcı","sunucu","kablolama","arpanet","sistemci","tecrübeli","uzman","ustabaşı","yönetici","sekreter","görevlendirme","çizelge","planlama","ajanda","takvim","randevu","başvuru","belgelik","kopyalama","tutamak","kelepçe","dolambaç","kıskanç","fıstık","süzgeç","çorbalık","yontmak","dilenci","safran","balina","üçgenim","yorgan","hazırlık","çelikçi","çekirge","arşivci","sevimsiz","kaygılı","sürpriz","çınlama","gündem","baskıcı","tornacı","duraklı","anahtar","güneyli","duygulu","gürültü","çırpıcı","serinlik","yanardağ","büyüleyici","ütopyacı","dalgın","kıvrak","şüpheli","dindar","kumsal","çatallan","yapraksı","kılavuz","koşullu","yetenek","dökümcü","bütçeli","kısaçık","çeviklik","gülünç","korunak","binicik","çayhane","çobanlık","gizlilik","çöküşlü","beklenti","tutkulu","yapışkan","oyuncak","çakıllı","sembolik","çakılmak","dondurucu","tazelik","bölmeli","yankısız","siyahlık","ceketli","kitaplık","gerçekçi","sakinlik","çözümcü","taşıtlık","çarpışma","boşalmak","mülayim","özenli","çeyizlik","çaycılık","uçurtma","gölgelik","ormanlık","çıtırdı","çözünme","kuyruklu","avlanmak","çatlama","çıkarma","düzenek","gelincik","kıvrımlı","çantacı","çökeltme","yıldızlı","uzaklık","tutarlık","yıpranma","serüven","topluluk","çakırkeyf","şiddetli","ünlüler","çobanateşi","damlacık","kestirme","çizelge","tahminci","süratli","bölünmek","yanlışlık","çırçır","yontucu","çınaraltı","çorbalık","kırıntı","donanım","gösteri","çekicilik","çıtırtı","yabancıl","çalılık","çıngırak","çatırtı","gözetmek","şanslı","telaşlı","şaşkın","yankılı","düşkün","kırmızı","moralim","çalışkan"
-];
-
-// --- SESLER (Sentetik) ---
-const audioCtx = new (window.AudioContext || window.webkitAudioContext)();
-const volumeRange = document.getElementById('volume-range');
-const volumeLabel = document.getElementById('volume-label');
-
-let masterGain = audioCtx.createGain(); 
-masterGain.connect(audioCtx.destination);
-
-
-function updateEffectVolume() {
-    const vol = parseInt(volumeRange.value, 10);
-    const gainValue = vol / 100;
-    masterGain.gain.setValueAtTime(gainValue, audioCtx.currentTime);
-    volumeLabel.innerText = vol;
-    localStorage.setItem('gameEffectVolume', vol);
-}
-
-
-function playSound(type) {
-    if (masterGain.gain.value === 0) return;
-    if(audioCtx.state === 'suspended') audioCtx.resume();
-    
-    const osc = audioCtx.createOscillator();
-    const gain = audioCtx.createGain();
-    
-    osc.connect(gain);
-    gain.connect(masterGain); 
-
-    const now = audioCtx.currentTime;
-    
-    if (type === 'hit') {
-        osc.type = 'sine';
-        osc.frequency.setValueAtTime(800, now);
-        osc.frequency.exponentialRampToValueAtTime(1200, now + 0.08);
-        gain.gain.setValueAtTime(0.5, now);
-        gain.gain.exponentialRampToValueAtTime(0.01, now + 0.1);
-        osc.start(now); osc.stop(now + 0.1);
-    } else if (type === 'error') {
-        osc.type = 'sawtooth';
-        osc.frequency.setValueAtTime(150, now);
-        osc.frequency.linearRampToValueAtTime(100, now + 0.2);
-        gain.gain.setValueAtTime(0.4, now);
-        gain.gain.linearRampToValueAtTime(0, now + 0.2);
-        osc.start(now); osc.stop(now + 0.2);
-    } else if (type === 'complete') {
-        osc.type = 'triangle';
-        osc.frequency.setValueAtTime(400, now);
-        osc.frequency.linearRampToValueAtTime(800, now + 0.15);
-        gain.gain.setValueAtTime(0.3, now);
-        gain.gain.linearRampToValueAtTime(0, now + 0.3);
-        osc.start(now); osc.stop(now + 0.3);
-    } else if (type === 'explosion') {
-        // Derin, güçlü patlama sesi
-        osc.type = 'sawtooth';
-        osc.frequency.setValueAtTime(100, now);
-        osc.frequency.exponentialRampToValueAtTime(10, now + 1.0);
-        gain.gain.setValueAtTime(0.8, now);
-        gain.gain.exponentialRampToValueAtTime(0.01, now + 1.0);
-        osc.start(now); osc.stop(now + 1.0);
+class Kelime {
+    constructor(metin, x){
+        this.metin = metin;
+        this.x = x;
+        this.y = -50;
+        this.index = 0;
+        this.baseHiz = 1.0 + (currentLevel * 0.1); 
+        this.vuruldu = false;
     }
-}
-
-// Ses seviyelerini yükle
-const savedEffectVolume = localStorage.getItem('gameEffectVolume');
-if (savedEffectVolume !== null) {
-    volumeRange.value = savedEffectVolume;
-}
-updateEffectVolume(); 
-
-volumeRange.addEventListener('input', updateEffectVolume);
-
-
-// --- CANVAS & STATE ---
-const canvas = document.getElementById('gameCanvas');
-const ctx = canvas.getContext('2d');
-let w, h;
-
-let columns, drops;
-const FONT_SIZE = 15;
-const CHARS = '0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz!@#$%^&*()_+=-{}[]:;"\'<>,.?/|\\ğüşiöçĞÜŞİÖÇ'; 
-
-function initMatrix() {
-    columns = Math.floor(w / FONT_SIZE);
-    drops = [];
-    for (let i = 0; i < columns; i++) {
-        drops[i] = { 
-            y: Math.random() * h, 
-            speed: Math.random() * 0.8 + 0.4, 
-            charIndex: Math.floor(Math.random() * CHARS.length) 
-        };
-    }
-}
-
-function drawMatrix(dt) {
-    ctx.fillStyle = 'rgba(5, 5, 5, 0.05)'; 
-    ctx.fillRect(0, 0, w, h);
-    
-    ctx.font = FONT_SIZE + 'px monospace';
-    
-    for (let i = 0; i < drops.length; i++) {
-        const drop = drops[i];
-        const x = i * FONT_SIZE;
-        const y = drop.y;
-        const char = CHARS[drop.charIndex];
-        
-        ctx.fillStyle = 'var(--neon-red)'; 
-        ctx.shadowColor = 'var(--neon-red)';
-        ctx.shadowBlur = 8;
-        ctx.fillText(char, x, y);
-        
-        const trailLength = 12; 
-        for(let j=1; j<trailLength; j++) {
-            const trailAlpha = 0.3 * (1 - (j / trailLength)); 
-            ctx.fillStyle = `rgba(255, 0, 85, ${trailAlpha})`; 
-            ctx.shadowBlur = 0;
-            ctx.fillText(CHARS[(drop.charIndex - j + CHARS.length) % CHARS.length], x, y - j * FONT_SIZE);
-        }
-        
-        drop.y += drop.speed * FONT_SIZE * 0.5 * dt;
-
-        if (drop.y > h && Math.random() > 0.95) { 
-            drop.y = 0;
-            drop.charIndex = Math.floor(Math.random() * CHARS.length);
-            drop.speed = Math.random() * 0.8 + 0.4;
-        }
-        
-        if (Math.random() > 0.85) { 
-            drop.charIndex = (drop.charIndex + 1) % CHARS.length;
+    ciz(){
+        ctx.font="bold 30px Orbitron";
+        let tempX = this.x;
+        for(let i=0; i<this.metin.length; i++){
+            ctx.fillStyle = i < this.index ? "#ff0044" : "#ffffff";
+            ctx.fillText(this.metin[i], tempX, this.y);
+            tempX += ctx.measureText(this.metin[i]).width;
         }
     }
-    ctx.shadowBlur = 0; 
+    guncelle(){
+        const anlikHiz = this.baseHiz * hizCarpani;
+        this.y += anlikHiz;
+    }
 }
 
+function spawnKelime(){
+    if(!oyunBasladi || aktifKelimeler.length > 5) return;
+    const metin = KELIMELER[Math.floor(Math.random()*KELIMELER.length)];
+    const x = Math.random() * (w - 150) + 50;
+    aktifKelimeler.push(new Kelime(metin, x));
+}
 
-let state = {
-    active: false,
-    gameOver: false,
-    level: 1,
-    score: 0,
-    errors: 0,
-    wordsTarget: 10,
-    wordsCompleted: 0,
-    activeWords: [],
-    particles: [],
-    lasers: [], 
-    timeScale: 1.0, 
-    lastTime: 0,
-    spawnTimer: 0,
-    isPausedForLevel: false, 
-    levelTransition: null,
-    bombWord: null, 
-    settings: {
-        skipWait: false, 
+window.addEventListener('keydown', e => {
+    if(!oyunBasladi || isGameOver) return;
+    const tus = e.key;
+    
+    if(tus.length > 1) return;
+
+    let isMatched = false;
+    for(let k of aktifKelimeler){
+        const hedefHarf = k.metin[k.index].toLocaleLowerCase('tr-TR');
+        const basilanTus = tus.toLocaleLowerCase('tr-TR');
+
+        if(hedefHarf === basilanTus){
+            k.index++;
+            totalScore += Math.floor(10 * hizCarpani);
+            isMatched = true;
+            
+            if(k.index >= k.metin.length){
+                aktifKelimeler = aktifKelimeler.filter(item => item !== k);
+                completedWordsTotal++;
+                if(completedWordsTotal >= wordsToComplete) bolumGec();
+            }
+            break; 
+        }
     }
+
+    if(!isMatched){
+        hataSayisi++;
+        hizCarpani += 0.05; 
+        document.getElementById('hataCarpan').classList.add('error-flash');
+        setTimeout(()=>document.getElementById('hataCarpan').classList.remove('error-flash'), 300);
+    }
+});
+
+function bolumGec(){
+    oyunBasladi = false;
+    currentLevel++;
+    wordsToComplete += 2;
+    document.getElementById('levelNum').innerText = currentLevel;
+    document.getElementById('levelComplete').classList.add('active');
+}
+
+function initGame(){
+    totalScore=0; currentLevel=1; wordsToComplete=10; completedWordsTotal=0;
+    hataSayisi=0; hizCarpani=1.0; aktifKelimeler=[]; isGameOver=false;
+    document.getElementById('levelComplete').classList.remove('active');
+    document.getElementById('bitti').classList.remove('active');
+    document.getElementById('sideLeaderboard').style.display = 'none';
+    oyunBasladi = true;
+}
+
+document.getElementById('basla').onclick = initGame;
+document.getElementById('nextLevel').onclick = () => {
+    document.getElementById('levelComplete').classList.remove('active');
+    aktifKelimeler = [];
+    completedWordsTotal = 0;
+    oyunBasladi = true;
+};
+document.getElementById('tekrarOyna').onclick = () => {
+    initGame();
 };
 
-function resize() {
-    w = canvas.width = window.innerWidth;
-    h = canvas.height = window.innerHeight;
-    initMatrix(); 
-}
-window.addEventListener('resize', resize);
-resize();
-
-function getErrorMultiplier() {
-    // KULLANICI İSTEĞİ 1: Çarpan artışını 1.02 olarak kullan.
-    return Math.pow(ERROR_MULTIPLIER_BASE, state.errors);
-}
-
-class LevelTransition {
-    constructor(level) {
-        this.text = `BÖLÜM ${level}`;
-        this.life = 0; 
-        this.duration = 120;
-    }
-
-    update(dt) {
-        if (this.life < this.duration) {
-            this.life += dt * 3; 
-            return false;
-        }
-        return true; 
-    }
-
-    draw() {
-        const progress = Math.min(1, this.life / this.duration);
-        let alpha = 0;
-
-        if (progress < 0.25) { 
-            alpha = progress * 4;
-        } else if (progress < 0.75) { 
-            alpha = 1;
-        } else { 
-            alpha = 1 - ((progress - 0.75) * 4);
-        }
-
-        ctx.font = "bold 100px " + getComputedStyle(document.body).getPropertyValue('--font-main');
-        ctx.textAlign = "center";
-        ctx.fillStyle = `rgba(0, 243, 255, ${alpha})`;
-        ctx.shadowColor = `rgba(0, 243, 255, ${alpha})`;
-        ctx.shadowBlur = 40 * alpha;
+async function sideTabloGuncelle(){
+    const list = document.getElementById('sideList');
+    try {
+        // Backend'deki endpoints yapısına göre sonuna /scores eklendi
+        const r = await fetch(`${API_URL}/scores`);
+        const data = await r.json();
+        list.innerHTML = data.map((e,i) => `<li>${i+1}. ${e.nick} <span>${e.skor}</span></li>`).join('');
         
-        ctx.fillText(this.text, w / 2, h / 2);
-        
-        ctx.shadowBlur = 0;
-        ctx.textAlign = "left";
-    }
+        if(document.getElementById('start').classList.contains('active')) {
+            document.getElementById('sideLeaderboard').style.display = 'block';
+        }
+    } catch(e) { console.error("Sıralama hatası:", e); }
 }
 
-class Word {
-    constructor(text) {
-        this.text = text;
-        this.index = 0; // Harf vurulduğunda artar (Kalıcı kırmızı olan harf sayısı)
-        this.pendingIndex = 0; // Tuş basıldığında artar (Bir sonraki keypress'in hedefi)
-        ctx.font = "bold 30px " + getComputedStyle(document.body).getPropertyValue('--font-main');
-        this.width = ctx.measureText(text).width;
-        this.x = Math.random() * (w - this.width - 100) + 50;
-        this.y = -50; 
-        // this.speed = (1.5 + (state.level * 0.15)) / 2; // Artık bu kullanılmıyor
-        this.hitEffect = new Array(this.text.length).fill(0);
-        this.initialX = this.x;
-        this.isBomb = false; 
-        this.score = this.text.length * BASE_POINTS_PER_LETTER; 
-    }
-    update(dt) {
-        const errorMultiplier = getErrorMultiplier();
-        if (!state.isPausedForLevel || state.settings.skipWait) {
-            // Kelime hızını yavaşlat (0.4 + 0.03 * level)
-            const baseSpeed = 0.4 + (state.level * 0.03); 
-            this.y += baseSpeed * dt * state.timeScale * errorMultiplier; 
+document.getElementById('gonder').onclick = async () => {
+    const nick = document.getElementById('nick').value.trim() || 'Anonim';
+    try {
+        // Backend'deki endpoints yapısına göre sonuna /score eklendi ve hatalar 'errors' olarak eşleştirildi
+        await fetch(`${API_URL}/score`, {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({
+                nick: nick.substring(0, 12),
+                skor: totalScore,
+                errors: hataSayisi,
+                level: currentLevel
+            })
+        });
+        document.getElementById('bitti').classList.remove('active');
+        document.getElementById('start').classList.add('active');
+        await sideTabloGuncelle();
+    } catch(e) { console.error("Skor gönderme hatası:", e); }
+};
+
+document.addEventListener('DOMContentLoaded', () => {
+    sideTabloGuncelle();
+});
+
+function loop(){
+    ctx.clearRect(0,0,w,h);
+    if(oyunBasladi && !isGameOver){
+        if(Date.now() > spawnTimer + 1500){
+            spawnKelime();
+            spawnTimer = Date.now();
         }
-        for(let i=0; i<this.hitEffect.length; i++) {
-            if(this.hitEffect[i] > 0) {
-                this.hitEffect[i] -= 1 * state.timeScale;
+
+        aktifKelimeler.forEach((k, i) => {
+            k.guncelle();
+            k.ciz();
+            if(k.y > h) {
+                isGameOver = true;
+                oyunBasladi = false;
+                document.getElementById('bitti').classList.add('active');
+                document.getElementById('toplamPuan').innerText = totalScore;
             }
-        }
-        
-        // Titreme efekti
-        if (this.y > h - 200 && !state.gameOver) {
-            const severity = (this.y - (h - 200)) / 100; 
-            this.x = this.initialX + Math.sin(Date.now() / 20) * 2 * severity; 
-        } else {
-            this.x = this.initialX;
-        }
+        });
 
-        if (!state.gameOver && this.y > h - 120) {
-            triggerGameOver(this.x + this.width/2, h - 100);
-        }
+        document.getElementById('puan').innerText = `PUAN: ${totalScore}`;
+        document.getElementById('hataCarpan').innerText = `HATA: ${hataSayisi} | ÇARPAN: ${hizCarpani.toFixed(2)}x`;
+        document.getElementById('levelInfo').innerText = `BÖLÜM ${currentLevel} (${completedWordsTotal}/${wordsToComplete})`;
     }
-    draw() {
-        ctx.font = "bold 30px " + getComputedStyle(document.body).getPropertyValue('--font-main');
-        ctx.textBaseline = "top";
-        let currentX = this.x;
-        for (let i = 0; i < this.text.length; i++) {
-            const char = this.text[i];
-            const charW = ctx.measureText(char).width;
-            
-            // 🟡 Bomb Kelimesi Parlaması
-            if (this.isBomb) {
-                const glowStrength = 15 + Math.sin(Date.now() / 150) * 10;
-                ctx.fillStyle = "rgba(0,0,0,0.8)"; 
-                ctx.fillRect(currentX, this.y, charW, 35); 
-                ctx.shadowColor = "var(--neon-yellow)"; 
-                ctx.shadowBlur = glowStrength;
-            } else {
-                 ctx.shadowBlur = 0;
-            }
-            
-            // i < this.index = Kalıcı Kırmızı (Vurulmuş ve tamamlanmış)
-            // this.hitEffect[i] > 0 = Kırmızı Neon Flash (Lazer çarpıyor)
-            // i === this.pendingIndex = Beyaz (Bir sonraki tuş vuruşunun hedefi)
-            // Diğerleri = Beyaz
-
-            if (i < this.index) {
-                ctx.fillStyle = "#ff0055"; 
-                ctx.shadowColor = "#ff0055"; 
-                ctx.shadowBlur = Math.max(10, this.isBomb ? 10 : 0);
-            } else if (this.hitEffect[i] > 0) {
-                ctx.fillStyle = "var(--neon-red)"; 
-                ctx.shadowColor = "var(--neon-red)"; 
-                ctx.shadowBlur = 35 * (this.hitEffect[i] / 10);
-            } else {
-                ctx.fillStyle = "#ffffff";
-                ctx.shadowBlur = this.isBomb ? 10 : 0;
-            }
-            
-            ctx.fillText(char, currentX, this.y);
-            currentX += charW;
-            ctx.shadowBlur = 0; 
-        }
-    }
-}
-
-class Laser {
-    constructor(startX, startY, targetX, targetY, targetWord, targetIndex) {
-        this.startX = startX; 
-        this.startY = startY;
-        this.targetWord = targetWord; 
-        this.targetIndex = targetIndex; 
-        
-        this.speed = 1200; 
-        
-        const dx = targetX - startX;
-        const dy = targetY - startY;
-        this.dist = Math.sqrt(dx * dx + dy * dy);
-        this.nx = dx / this.dist; 
-        this.ny = dy / this.dist; 
-        
-        this.traveled = 0;
-        this.x = startX; 
-        this.y = startY;
-    }
-    update(dt) {
-        const moveDist = this.speed * dt * state.timeScale / 60; 
-        this.traveled += moveDist;
-        
-        if (this.traveled >= this.dist) {
-            // HEDEF VURULDU!
-            
-            // Sadece, zaten başka bir lazer tarafından vurulmuşsa (index arttırılmışsa) bu lazeri göz ardı et.
-            // Bu, aynı harfi hedefleyen birden fazla lazeri engeller.
-            if (this.targetIndex === this.targetWord.index) {
-                this.targetWord.hitEffect[this.targetIndex] = 10; 
-                this.targetWord.index++; // Harfi yazılmış olarak işaretle (Kalıcı Kırmızı)
-                playSound('hit'); 
-                
-                // Kelime tamamlama kontrolü (Artık index kullanılıyor)
-                if (this.targetWord.index >= this.targetWord.text.length) {
-                    completeWord(this.targetWord);
-                }
-            }
-            
-            return true; // Lazeri yok et
-        }
-        
-        // Konumu güncelle
-        this.x = this.startX + this.nx * this.traveled;
-        this.y = this.startY + this.ny * this.traveled;
-        return false;
-    }
-    draw() {
-        // Lazer kuyruğu 
-        const trailLength = 15; 
-        ctx.beginPath();
-        ctx.moveTo(this.x, this.y);
-        ctx.lineTo(this.x - this.nx * trailLength, this.y - this.ny * trailLength);
-        ctx.strokeStyle = '#ff0055'; 
-        ctx.lineWidth = 3;
-        ctx.shadowColor = '#ff0055';
-        ctx.shadowBlur = 10;
-        ctx.stroke();
-        ctx.shadowBlur = 0;
-    }
-}
-class Particle {
-    constructor(x, y, color, type) {
-        this.x = x; this.y = y; this.type = type;
-        this.life = 1.0;
-        if (type === 'sand') {
-            this.vx = (Math.random() - 0.5) * 4; 
-            this.vy = -(Math.random() * 3 + 2); 
-            this.size = Math.random() * 4 + 1.5; 
-            this.color = '#ffffff';
-            this.gravity = 0.35; 
-        } else if (type === 'bomb') {
-            const angle = Math.random() * Math.PI * 2;
-            const speed = Math.random() * 20 + 5;
-            this.vx = Math.cos(angle) * speed;
-            this.vy = Math.sin(angle) * speed;
-            this.size = Math.random() * 8 + 3;
-            this.color = `hsl(${Math.random()*60}, 100%, 50%)`;
-            this.gravity = 0.1;
-            this.friction = 0.98;
-            this.life = 0.8;
-        } else { 
-            const angle = Math.random() * Math.PI * 2;
-            const speed = Math.random() * 10 + 2;
-            this.vx = Math.cos(angle) * speed;
-            this.vy = Math.sin(angle) * speed;
-            this.size = Math.random() * 6 + 2;
-            this.color = `hsl(${Math.random()*40 + 340}, 100%, 50%)`;
-            this.gravity = 0.1;
-            this.friction = 0.95;
-        }
-    }
-    update(dt) {
-        const t = dt * state.timeScale;
-        this.x += this.vx * t;
-        this.y += this.vy * t;
-        if (this.type === 'sand') {
-            this.vy += this.gravity * t;
-            this.life -= 0.01 * t; 
-        } else if (this.type === 'bomb') {
-            this.vx *= this.friction; this.vy *= this.friction;
-            this.life -= 0.05 * t;
-        } else {
-            this.vx *= this.friction; this.vy *= this.friction;
-            this.life -= 0.02 * state.timeScale;
-        }
-    }
-    draw() {
-        ctx.globalAlpha = this.life;
-        ctx.fillStyle = this.color;
-        ctx.beginPath(); ctx.rect(this.x, this.y, this.size, this.size); ctx.fill();
-        ctx.globalAlpha = 1;
-    }
-}
-
-
-// --- OYUN FONKSİYONLARI ---
-
-function updateHUD() {
-    const currentMultiplier = getErrorMultiplier();
-    document.getElementById('hud-score').innerText = Math.floor(state.score).toLocaleString();
-    document.getElementById('hud-errors').innerText = state.errors;
-    document.getElementById('hud-multiplier').innerText = currentMultiplier.toFixed(2) + "x";
-    document.getElementById('hud-progress').innerText = `${state.wordsCompleted} / ${state.wordsTarget}`;
-    document.getElementById('hud-level').innerText = "BÖLÜM " + state.level;
-}
-
-function initGame() {
-    
-    state.active = true;
-    state.gameOver = false;
-    state.level = 1;
-    state.score = 0;
-    state.errors = 0;
-    state.wordsTarget = 10;
-    state.wordsCompleted = 0;
-    state.activeWords = [];
-    state.particles = [];
-    state.lasers = []; 
-    state.timeScale = 1.0;
-    state.spawnTimer = 0;
-    state.isPausedForLevel = false;
-    state.levelTransition = null;
-    state.bombWord = null; 
-    
-    state.lastTime = performance.now(); 
-    
-    document.getElementById('start-screen').classList.remove('active');
-    document.getElementById('game-over-screen').classList.remove('active');
-    document.getElementById('go-content').classList.remove('visible'); 
-    document.getElementById('hud').style.display = 'flex'; 
-    settingsPanel.classList.remove('open'); 
-    
-    document.getElementById('btn-save').disabled = false;
-    document.getElementById('btn-save').innerText = "KAYDET";
-    
-    // İlk kelimeyi hemen oluştur
-    spawnWord(); 
-
-    updateHUD();
     requestAnimationFrame(loop);
 }
-
-function nextLevel() {
-    state.level++;
-    state.wordsTarget = 10 + (state.level - 1) * 4;
-    state.wordsCompleted = 0;
-    playSound('complete');
-    updateHUD();
-    state.bombWord = null;
-
-    if (state.level > 1 && (state.level - 1) % 5 === 0) {
-        state.timeScale = 1.0;
-    }
-
-    state.levelTransition = new LevelTransition(state.level);
-
-    if (!state.settings.skipWait) {
-        state.isPausedForLevel = true;
-        setTimeout(() => {
-            state.isPausedForLevel = false;
-        }, 2000); 
-    }
-}
-
-function triggerGameOver(x, y) {
-    state.gameOver = true;
-    state.active = false; 
-    playSound('explosion');
-    for(let i=0; i<60; i++) state.particles.push(new Particle(x, y, null, 'fire'));
-    
-    document.getElementById('hud').style.display = 'none';
-    
-    const goScreen = document.getElementById('game-over-screen');
-    goScreen.style.background = "rgba(0,0,0,0.85)";
-    goScreen.classList.add('active');
-    
-    document.getElementById('final-score').innerText = Math.floor(state.score).toLocaleString();
-    document.getElementById('final-level').innerText = state.level;
-    document.getElementById('final-errors').innerText = state.errors;
-    document.getElementById('final-multiplier').innerText = getErrorMultiplier().toFixed(2) + "x";
-
-    setTimeout(() => { 
-        document.getElementById('go-content').classList.add('visible'); 
-    }, 1000);
-}
-
-function spawnWord() {
-    let candidate;
-    let attempts = 0;
-    do {
-        candidate = KELIMELER[Math.floor(Math.random() * KELIMELER.length)];
-        attempts++;
-    } while (state.activeWords.some(w => w.text === candidate) && attempts < 10);
-    state.activeWords.push(new Word(candidate));
-}
-
-function completeWord(target) {
-    const wordCenterX = target.x + target.width / 2;
-    const wordCenterY = target.y + 15;
-    
-    if (target.isBomb) {
-        triggerBomb(target);
-    } else {
-        const errorMultiplier = getErrorMultiplier();
-        state.score += target.score * state.level * errorMultiplier; 
-        state.wordsCompleted++;
-        playSound('complete');
-        
-        // 🍚 GELİŞTİRİLMİŞ KUM EFEKTİ (Sand Particles)
-        for(let i=0; i<150; i++) { 
-            state.particles.push(new Particle(
-                wordCenterX + (Math.random() - 0.5) * 30, 
-                wordCenterY + (Math.random() * 10), 
-                '#ffffff', 
-                'sand'
-            ));
-        }
-        
-        state.activeWords = state.activeWords.filter(w => w !== target);
-        if (state.wordsCompleted >= state.wordsTarget) nextLevel();
-    }
-    
-    if(state.bombWord === target) state.bombWord = null; 
-    updateHUD();
-}
-
-function triggerBomb(bombWord) {
-    playSound('explosion');
-
-    const errorMultiplier = getErrorMultiplier();
-    
-    const totalScoreFromWords = state.activeWords
-        .filter(w => w !== bombWord)
-        .reduce((sum, w) => sum + (w.score * state.level * errorMultiplier), 0);
-        
-    state.score += bombWord.score * state.level * errorMultiplier; 
-    state.score += totalScoreFromWords;
-    state.wordsCompleted += state.activeWords.length; 
-
-    const bombCenterX = bombWord.x + bombWord.width / 2;
-    const bombCenterY = bombWord.y + 15;
-    for(let i=0; i<150; i++) state.particles.push(new Particle(bombCenterX, bombCenterY, null, 'bomb'));
-    
-    state.activeWords = [];
-    state.bombWord = null;
-
-    if (state.wordsCompleted >= state.wordsTarget) nextLevel();
-}
-
-
-// --- ANA DÖNGÜ & ÇİZİM ---
-function loop(timestamp) {
-    if (!state.active && !state.gameOver) { 
-        const dt = (timestamp - state.lastTime) / 16.66;
-        state.lastTime = timestamp;
-        drawMatrix(dt);
-        requestAnimationFrame(loop);
-        return;
-    }
-
-    const dt = (timestamp - state.lastTime) / 16.66;
-    state.lastTime = timestamp;
-
-    if (state.gameOver) {
-        state.timeScale *= 0.95;
-        if (state.timeScale < 0.01) state.timeScale = 0;
-    } else {
-        state.timeScale = Math.min(2.5, state.timeScale + (0.0001 * dt));
-    }
-    
-    ctx.clearRect(0, 0, w, h);
-    drawMatrix(dt); 
-
-    // LAZER ÇİZİMİ
-    if(state.active || state.gameOver && state.timeScale > 0.01) { 
-        const laserY = h - 100;
-        ctx.beginPath();
-        ctx.moveTo(0, laserY);
-        ctx.lineTo(w, laserY);
-        ctx.strokeStyle = "#ff0055";
-        ctx.lineWidth = 3;
-        ctx.shadowColor = "#ff0055";
-        ctx.shadowBlur = 20;
-        ctx.stroke();
-        ctx.shadowBlur = 0;
-    }
-    
-    // 💣 BOMB KELİMESİ SEÇİMİ 
-    if (!state.gameOver && state.activeWords.length >= 10 && !state.bombWord) {
-        const nonBombWords = state.activeWords.filter(w => w.index === 0);
-        if (nonBombWords.length > 0) {
-            const bombCandidate = nonBombWords[Math.floor(Math.random() * nonBombWords.length)];
-            bombCandidate.isBomb = true;
-            state.bombWord = bombCandidate;
-        }
-    }
-
-
-    // Kelime Doğuş Kontrolü
-    if (!state.gameOver && (!state.isPausedForLevel || state.settings.skipWait)) {
-        state.spawnTimer += dt;
-        const errorMultiplier = getErrorMultiplier();
-        
-        // >>> KULLANICI İSTEĞİ: Kelime doğuş hızını eski haline geri getir (~3 kat daha yavaş, 100'den başla) <<<
-        const baseSpawnTime = 100 - (state.level * 0.7); // Level 1'de ~99, Level 100'de ~30
-        const spawnRate = baseSpawnTime / (errorMultiplier * state.timeScale);
-        
-        if (state.spawnTimer > Math.max(30, spawnRate)) { // Minimum bekleme süresi 30ms olarak belirlendi
-            spawnWord();
-            state.spawnTimer = 0;
-        }
-    }
-
-    // Kelime Güncelleme ve Çizim
-    state.activeWords.forEach(word => { word.update(dt); word.draw(); });
-    
-    // Lazerleri güncelle ve çiz
-    for (let i = state.lasers.length - 1; i >= 0; i--) {
-        const laser = state.lasers[i];
-        const hit = laser.update(dt);
-        if (hit) {
-            state.lasers.splice(i, 1); 
-        } else {
-            laser.draw();
-        }
-    }
-
-    // Parçacıklar (Normal ve Skor Parçacıkları)
-    for (let i = state.particles.length - 1; i >= 0; i--) {
-        const p = state.particles[i]; 
-        p.update(dt); 
-        p.draw();
-        
-        if (p.life <= 0) state.particles.splice(i, 1);
-    }
-
-    // BÖLÜM GEÇİŞ EFEKTİ ÇİZİMİ
-    if (state.levelTransition) {
-        const finished = state.levelTransition.update(dt);
-        state.levelTransition.draw();
-        if (finished) {
-            state.levelTransition = null;
-        }
-    }
-
-    if (state.active || state.timeScale > 0.001 || state.particles.length > 0 || state.lasers.length > 0 || state.levelTransition) {
-        requestAnimationFrame(loop);
-    } 
-}
-
-// --- KLAVYE KONTROLÜ ---
-document.addEventListener('keydown', (e) => {
-    if (e.key === 'Enter' && !state.active && !state.gameOver) {
-        document.getElementById('btn-start').click();
-        return;
-    }
-    
-    if (!state.active || state.gameOver || state.isPausedForLevel && !state.settings.skipWait) return;
-    const key = e.key.toLowerCase();
-    
-    // Düzeltme: Artık pendingIndex kullanılarak tuşlanan harf kontrol edilir.
-    const targets = state.activeWords.filter(w => w.text[w.pendingIndex] === key);
-    let target = null;
-
-    if (targets.length > 0) {
-        // 1. Yazılmaya BAŞLANMIŞ kelimeleri kontrol et (pendingIndex > 0)
-        let targetCandidates = targets.filter(w => w.pendingIndex > 0);
-
-        if (targetCandidates.length > 0) {
-            // Yazılmaya başlanmış kelimeler arasında en üsttekini (en düşük Y) seç
-            targetCandidates.sort((a, b) => a.y - b.y);
-            target = targetCandidates[0];
-        } else {
-            // 2. Yeni kelimeleri kontrol et (pendingIndex === 0)
-            targetCandidates = targets.filter(w => w.pendingIndex === 0);
-            if (targetCandidates.length > 0) {
-                // Yeni kelimeler arasında en üsttekini (en düşük Y) seç
-                targetCandidates.sort((a, b) => a.y - b.y);
-                target = targetCandidates[0];
-            }
-        }
-        
-        // --- BAŞARILI VURUŞ ---
-        if (target && target.pendingIndex < target.text.length) {
-            
-            const currentHitIndex = target.pendingIndex; // Lazerin hedefleyeceği index
-            
-            ctx.font = "bold 30px " + getComputedStyle(document.body).getPropertyValue('--font-main');
-            let precedingText = target.text.substring(0, currentHitIndex);
-            const precedingWidth = ctx.measureText(precedingText).width;
-            const charWidth = ctx.measureText(key).width;
-            
-            const startX = w / 2;
-            const startY = h - 100;
-            const targetX = target.x + precedingWidth + charWidth / 2;
-            const targetY = target.y + 15; 
-
-            // LAZER ATEŞLEME
-            state.lasers.push(new Laser(startX, startY, targetX, targetY, target, currentHitIndex));
-            
-            // 🚀 PENDING INDEX ARTIŞI: Bir sonraki tuş vuruşu için kelimeyi sıraya al
-            target.pendingIndex++;
-            
-        } 
-        
-    } else {
-        // --- HATA KONTROLÜ (Kullanıcı İsteği) ---
-        // Zaten yazılmış bir harfi tekrar basmayı hata sayma.
-        const alreadyTypedWords = state.activeWords.filter(w => {
-            if (w.pendingIndex > 0) {
-                // Son yazılan harfin indeksi (lazer sırasındaki harf)
-                const lastTypedIndex = w.pendingIndex - 1;
-                return w.text[lastTypedIndex] === key;
-            }
-            return false;
-        });
-
-        if (alreadyTypedWords.length > 0) {
-            // Zaten yazılmış bir harfe tekrar basıldı, hata sayma (Sadece yoksay).
-            return;
-        }
-
-        // --- GERÇEK HATA VURUŞU ---
-        state.errors++; 
-        playSound('error');
-        updateHUD();
-        
-        const flash = document.getElementById('error-flash');
-        flash.style.opacity = 1;
-        setTimeout(() => flash.style.opacity = 0, 100);
-    }
-});
-
-// --- AYARLAR KONTROL LOGIC ---
-const settingsButton = document.getElementById('settings-button');
-const settingsPanel = document.getElementById('settings-panel');
-const skipWaitCheckbox = document.getElementById('skip-wait');
-
-settingsButton.addEventListener('click', () => {
-    settingsPanel.classList.toggle('open');
-});
-
-skipWaitCheckbox.addEventListener('change', () => {
-    state.settings.skipWait = skipWaitCheckbox.checked;
-    localStorage.setItem('skipWait', state.settings.skipWait ? 'true' : 'false');
-});
-
-function loadSettings() {
-    const skipWaitSaved = localStorage.getItem('skipWait');
-    if (skipWaitSaved === 'true') {
-        state.settings.skipWait = true;
-        skipWaitCheckbox.checked = true;
-    }
-}
-loadSettings();
-
-
-// --- 🌎 GLOBAL SIRALAMA SİSTEMİ (DENO API) ---
-
-async function getGlobalScores() {
-    try {
-        const response = await fetch(`${DENO_API_URL}/scores`);
-        if (!response.ok) throw new Error(`API hatası: Skorlar okunamadı (${response.status}).`);
-        const scores = await response.json();
-        return scores;
-    } catch (error) {
-        console.error("Global skoru çekerken hata:", error);
-        return []; 
-    }
-}
-
-async function saveGlobalScore() {
-    const nickInput = document.getElementById('player-nick');
-    const nick = nickInput.value.trim() || 'Anonim';
-    const btn = document.getElementById('btn-save');
-
-    if(btn.disabled) return;
-    btn.disabled = true;
-
-    const scoreData = {
-        nick: nick.substring(0, 12),
-        skor: Math.floor(state.score),
-        errors: state.errors,
-        level: state.level,
-    };
-    
-    try {
-        const response = await fetch(`${DENO_API_URL}/score`, {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify(scoreData)
-        });
-
-        const result = await response.json();
-        
-        if (result.success) {
-            btn.innerText = "KAYDEDİLDİ ✅";
-            updateLeaderboardUI(); 
-        } else {
-            btn.innerText = `KAYIT HATA: ${result.message || 'Bilinmiyor'}`;
-            btn.style.color = 'yellow';
-            btn.style.borderColor = 'yellow';
-        }
-    } catch (e) {
-        console.error("Skor kaydetme hatası:", e);
-        btn.innerText = "BAĞLANTI HATA 🔗";
-        btn.style.color = 'yellow';
-            btn.style.borderColor = 'yellow';
-    }
-}
-
-async function updateLeaderboardUI() {
-    const lbBox = document.getElementById('leaderboard-box');
-    lbBox.innerHTML = '<div style="text-align:center; padding:20px; color:#666">SIRALAMA YÜKLENİYOR...</div>';
-    
-    const scores = await getGlobalScores();
-    const limitedScores = scores.slice(0, 10); 
-
-    lbBox.innerHTML = '';
-    
-    const headerDiv = document.createElement('div');
-    headerDiv.className = 'lb-grid-header';
-    headerDiv.innerHTML = `
-        <div style="text-align: left;">#</div>
-        <div style="text-align: left;">İSİM</div>
-        <div style="text-align: right;">PUAN</div>
-        <div style="text-align: center;">HATA</div>
-        <div style="text-align: center;">BÖLÜM</div>
-    `;
-    lbBox.appendChild(headerDiv);
-
-    if(limitedScores.length === 0) {
-        lbBox.innerHTML += '<div style="text-align:center; padding:20px; color:#666">Henüz bir kayıt yok.</div>';
-        return;
-    }
-    
-    limitedScores.forEach((entry, i) => {
-        const rank = i + 1;
-        let nickClass = 'lb-nick';
-        let rowClass = 'lb-row';
-        
-        // 🏆 İLK 3 KONTROLÜ VE ÖZEL SINIF EKLEME
-        if (rank === 1) {
-            nickClass += ' lb-nick-1';
-            rowClass += ' lb-row-top3';
-        } else if (rank === 2) {
-            nickClass += ' lb-nick-2';
-            rowClass += ' lb-row-top3';
-        } else if (rank === 3) {
-            nickClass += ' lb-nick-3';
-            rowClass += ' lb-row-top3';
-        }
-        
-        const div = document.createElement('div');
-        div.className = rowClass;
-        div.innerHTML = `
-            <div class="lb-rank">${rank}.</div>
-            <div class="${nickClass}">${entry.nick}</div>
-            <div class="lb-score">${Math.floor(entry.skor).toLocaleString()}</div>
-            <div class="lb-errors">${entry.errors}</div>
-            <div class="lb-level">${entry.level}</div>
-        `;
-        lbBox.appendChild(div);
-    });
-}
-
-// --- EVENT LISTENERS ---
-document.getElementById('btn-start').addEventListener('click', initGame);
-document.getElementById('btn-save').addEventListener('click', saveGlobalScore);
-document.getElementById('btn-menu').addEventListener('click', () => location.reload()); 
-
-// Başlat
-updateLeaderboardUI();
-requestAnimationFrame(loop);
+loop();
 </script>
 </body>
 </html>
