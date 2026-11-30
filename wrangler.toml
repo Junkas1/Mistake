@@ -5,4 +5,4 @@ compatibility_date = "2026-12-01"
 [[d1_databases]]
 binding = "DB"
 database_name = "mistake-db"
-database_id = "PASTE_D1_DATABASE_ID_HERE"
+database_id = "c2f25ba5-53b5-4d4c-8470-f9e0279b36e0"
