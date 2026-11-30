@@ -1,262 +1,44 @@
-<!DOCTYPE html>
+<!doctype html>
 <html lang="tr">
 <head>
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>MISTAKE - RE-OPTIMIZED</title>
-<style>
-@import url('https://fonts.googleapis.com/css2?family=Orbitron:wght@600;800&display=swap');
-*{margin:0;padding:0;box-sizing:border-box}
-body{background:#050505;color:#fff;font-family:'Orbitron',sans-serif;overflow:hidden;cursor:crosshair !important}
-canvas{position:fixed;top:0;left:0;z-index: 1;}
-
-/* === ARAYÜZ === */
-#ui{position:fixed;top:0;left:0;width:100%;height:100%;z-index:10;pointer-events:none}
-.screen{display:none;flex-direction:column;align-items:center;justify-content:center;height:100vh;background:rgba(0,0,0,0.85);backdrop-filter:blur(8px);text-align:center;pointer-events:auto; transition: opacity 0.5s;}
-.screen.active{display:flex}
-
-/* === SAĞ TARAF SIRALAMA === */
-#sideLeaderboard {
-    position: fixed;
-    right: 20px;
-    top: 50%;
-    transform: translateY(-50%);
-    width: 280px;
-    height: 60vh;
-    background: rgba(0, 20, 10, 0.6);
-    border: 2px solid #00ffcc;
-    border-radius: 15px;
-    box-shadow: 0 0 20px rgba(0, 255, 204, 0.2);
-    padding: 15px;
-    z-index: 5;
-    overflow: hidden;
-    backdrop-filter: blur(5px);
-    display: none; 
-    pointer-events: auto;
-}
-
-#sideLeaderboard h3 { color: #00ffcc; text-align: center; border-bottom: 1px solid #00ffcc; padding-bottom: 10px; margin-bottom: 10px; font-size: 18px; text-shadow: 0 0 10px #00ffcc;}
-#sideList { list-style: none; font-size: 12px; overflow-y: auto; max-height: 50vh; }
-#sideList li { display: flex; justify-content: space-between; padding: 6px 0; border-bottom: 1px solid rgba(0,255,204,0.1); color: #fff;}
-
-/* === BUTONLAR & INPUT === */
-button{padding:14px 45px;font-size:24px;background:#ff0044;color:#000;border:none;border-radius:14px;cursor:pointer;font-weight:800;margin:12px;box-shadow:0 0 30px #ff0044;transition:0.3s;pointer-events:auto}
-button:hover{transform:scale(1.1);box-shadow:0 0 50px #ff2266}
-input{padding:12px;font-size:20px;background:rgba(255,255,255,0.1);border:2px solid #ff0044;border-radius:12px;color:#fff;text-align:center;margin:12px;pointer-events:auto}
-
-/* === HUD === */
-#hud{position:fixed;z-index:20;pointer-events:none; width: 100%; top: 0;}
-#levelInfo{position: absolute; top:20px;left:20px;font-size:18px;background:rgba(255,0,68,0.1);padding:8px 16px;border-radius:8px;border:1px solid #ff0044}
-#puan{position: absolute; top:20px;right:20px;font-size:24px;background:rgba(0,255,204,0.1);padding:8px 16px;border-radius:8px;border:1px solid #00ffcc}
-#hataCarpan{position: absolute; top:70px;left:20px;font-size:16px;background:rgba(255,0,68,0.1);padding:8px 16px;border-radius:8px;border:1px solid #ff0044}
-
-@keyframes flash-red { 0%, 100% { background: rgba(255,0,68,0.1); } 50% { background: rgba(255,0,68,0.5); } }
-.error-flash { animation: flash-red 0.3s ease-in-out; }
-</style>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="theme-color" content="#080b12">
+  <meta name="description" content="Mistake — kelimeleri yakala, ritmini koru.">
+  <title>MISTAKE — Typing Arena</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="css/style.css">
 </head>
-<body>
-
-<canvas id="c"></canvas>
-
-<div id="sideLeaderboard">
-    <h3>TOP 100</h3>
-    <ul id="sideList"></ul>
-</div>
-
-<div id="ui">
-    <div id="start" class="screen active">
-        <h1 style="font-size:80px; text-shadow:0 0 20px #ff0044;">MISTAKE</h1>
-        <button id="basla">OYUNA BAŞLA</button>
-    </div>
-
-    <div id="levelComplete" class="screen">
-        <h2>BÖLÜM <span id="levelNum">1</span> TAMAM!</h2>
-        <button id="nextLevel">SONRAKİ BÖLÜM</button>
-    </div>
-
-    <div id="bitti" class="screen">
-        <h1>OYUN BİTTİ</h1>
-        <p style="font-size:30px">PUAN: <span id="toplamPuan">0</span></p>
-        <input id="nick" placeholder="NİCK GİR" maxlength="12">
-        <button id="gonder">KAYDET</button>
-        <button id="tekrarOyna" style="background:#444">YENİDEN DENE</button>
-    </div>
-</div>
-
-<div id="hud">
-    <div id="levelInfo">BÖLÜM 1</div>
-    <div id="puan">PUAN: 0</div>
-    <div id="hataCarpan">HATA: 0 | ÇARPAN: 1.00x</div>
-</div>
-
-<script>
-const c=document.getElementById('c'), ctx=c.getContext('2d');
-let w,h,totalScore=0,currentLevel=1,wordsToComplete=10,completedWordsTotal=0;
-let aktifKelimeler=[],lazerler=[],oyunBasladi=false,isGameOver=false;
-let hataSayisi=0,hizCarpani=1.0,spawnTimer=0;
-const API_URL = "https://mistake-leaderboard.deno.dev";
-
-const KELIMELER = ["Elma", "Armut", "Kitap", "Bilgisayar", "Yazılım", "Güneş", "Deniz", "Orman", "Kalem", "Çiçek", "Okul", "Türkiye", "Dünya", "Yıldız", "Müzik", "Oyun", "Kahve", "Telefon", "Araba", "Bebek", "Zaman", "Hayat", "Huzur", "Sevgi", "Yemek", "Şehir", "Resim", "Şarkı", "Dostluk", "Sabah", "Akşam", "Bahar", "Kış", "Bulut", "Yağmur", "Toprak", "Yaprak", "Rüzgar", "Gölge", "Ateş", "Demir", "Altın", "Gümüş", "Işık", "Karanlık", "Kapı", "Pencere", "Masa", "Bardak", "Kaşık"];
-
-function resize(){w=c.width=window.innerWidth;h=c.height=window.innerHeight;}
-resize(); window.addEventListener('resize',resize);
-
-class Kelime {
-    constructor(metin, x){
-        this.metin = metin;
-        this.x = x;
-        this.y = -50;
-        this.index = 0;
-        this.baseHiz = 1.0 + (currentLevel * 0.1); 
-        this.vuruldu = false;
-    }
-    ciz(){
-        ctx.font="bold 30px Orbitron";
-        let tempX = this.x;
-        for(let i=0; i<this.metin.length; i++){
-            ctx.fillStyle = i < this.index ? "#ff0044" : "#ffffff";
-            ctx.fillText(this.metin[i], tempX, this.y);
-            tempX += ctx.measureText(this.metin[i]).width;
-        }
-    }
-    guncelle(){
-        const anlikHiz = this.baseHiz * hizCarpani;
-        this.y += anlikHiz;
-    }
-}
-
-function spawnKelime(){
-    if(!oyunBasladi || aktifKelimeler.length > 5) return;
-    const metin = KELIMELER[Math.floor(Math.random()*KELIMELER.length)];
-    const x = Math.random() * (w - 150) + 50;
-    aktifKelimeler.push(new Kelime(metin, x));
-}
-
-window.addEventListener('keydown', e => {
-    if(!oyunBasladi || isGameOver) return;
-    const tus = e.key;
-    
-    if(tus.length > 1) return;
-
-    let isMatched = false;
-    for(let k of aktifKelimeler){
-        const hedefHarf = k.metin[k.index].toLocaleLowerCase('tr-TR');
-        const basilanTus = tus.toLocaleLowerCase('tr-TR');
-
-        if(hedefHarf === basilanTus){
-            k.index++;
-            totalScore += Math.floor(10 * hizCarpani);
-            isMatched = true;
-            
-            if(k.index >= k.metin.length){
-                aktifKelimeler = aktifKelimeler.filter(item => item !== k);
-                completedWordsTotal++;
-                if(completedWordsTotal >= wordsToComplete) bolumGec();
-            }
-            break; 
-        }
-    }
-
-    if(!isMatched){
-        hataSayisi++;
-        hizCarpani += 0.05; 
-        document.getElementById('hataCarpan').classList.add('error-flash');
-        setTimeout(()=>document.getElementById('hataCarpan').classList.remove('error-flash'), 300);
-    }
-});
-
-function bolumGec(){
-    oyunBasladi = false;
-    currentLevel++;
-    wordsToComplete += 2;
-    document.getElementById('levelNum').innerText = currentLevel;
-    document.getElementById('levelComplete').classList.add('active');
-}
-
-function initGame(){
-    totalScore=0; currentLevel=1; wordsToComplete=10; completedWordsTotal=0;
-    hataSayisi=0; hizCarpani=1.0; aktifKelimeler=[]; isGameOver=false;
-    document.getElementById('levelComplete').classList.remove('active');
-    document.getElementById('bitti').classList.remove('active');
-    document.getElementById('sideLeaderboard').style.display = 'none';
-    oyunBasladi = true;
-}
-
-document.getElementById('basla').onclick = initGame;
-document.getElementById('nextLevel').onclick = () => {
-    document.getElementById('levelComplete').classList.remove('active');
-    aktifKelimeler = [];
-    completedWordsTotal = 0;
-    oyunBasladi = true;
-};
-document.getElementById('tekrarOyna').onclick = () => {
-    initGame();
-};
-
-async function sideTabloGuncelle(){
-    const list = document.getElementById('sideList');
-    try {
-        // Backend'deki endpoints yapısına göre sonuna /scores eklendi
-        const r = await fetch(`${API_URL}/scores`);
-        const data = await r.json();
-        list.innerHTML = data.map((e,i) => `<li>${i+1}. ${e.nick} <span>${e.skor}</span></li>`).join('');
-        
-        if(document.getElementById('start').classList.contains('active')) {
-            document.getElementById('sideLeaderboard').style.display = 'block';
-        }
-    } catch(e) { console.error("Sıralama hatası:", e); }
-}
-
-document.getElementById('gonder').onclick = async () => {
-    const nick = document.getElementById('nick').value.trim() || 'Anonim';
-    try {
-        // Backend'deki endpoints yapısına göre sonuna /score eklendi ve hatalar 'errors' olarak eşleştirildi
-        await fetch(`${API_URL}/score`, {
-            method: "POST",
-            headers: { "Content-Type": "application/json" },
-            body: JSON.stringify({
-                nick: nick.substring(0, 12),
-                skor: totalScore,
-                errors: hataSayisi,
-                level: currentLevel
-            })
-        });
-        document.getElementById('bitti').classList.remove('active');
-        document.getElementById('start').classList.add('active');
-        await sideTabloGuncelle();
-    } catch(e) { console.error("Skor gönderme hatası:", e); }
-};
-
-document.addEventListener('DOMContentLoaded', () => {
-    sideTabloGuncelle();
-});
-
-function loop(){
-    ctx.clearRect(0,0,w,h);
-    if(oyunBasladi && !isGameOver){
-        if(Date.now() > spawnTimer + 1500){
-            spawnKelime();
-            spawnTimer = Date.now();
-        }
-
-        aktifKelimeler.forEach((k, i) => {
-            k.guncelle();
-            k.ciz();
-            if(k.y > h) {
-                isGameOver = true;
-                oyunBasladi = false;
-                document.getElementById('bitti').classList.add('active');
-                document.getElementById('toplamPuan').innerText = totalScore;
-            }
-        });
-
-        document.getElementById('puan').innerText = `PUAN: ${totalScore}`;
-        document.getElementById('hataCarpan').innerText = `HATA: ${hataSayisi} | ÇARPAN: ${hizCarpani.toFixed(2)}x`;
-        document.getElementById('levelInfo').innerText = `BÖLÜM ${currentLevel} (${completedWordsTotal}/${wordsToComplete})`;
-    }
-    requestAnimationFrame(loop);
-}
-loop();
-</script>
+<body data-theme="cyber">
+  <div class="ambient ambient-a"></div><div class="ambient ambient-b"></div>
+  <header class="topbar">
+    <a class="brand" href="#" aria-label="Mistake ana sayfa"><span class="brand-mark">M</span><span>MISTAKE<span class="brand-dot">.</span></span></a>
+    <div class="top-meta"><span class="status-dot"></span> TYPING ARENA <span class="top-divider"></span><span id="topLevel">LEVEL 01</span></div>
+    <button class="icon-button" id="soundToggle" aria-label="Sesi aç veya kapat" title="Ses">♫</button>
+  </header>
+  <main>
+    <section id="homeScreen" class="home-layout screen active">
+      <aside class="profile-panel panel">
+        <div class="panel-kicker">PLAYER PROFILE <span class="live-tag">LOCAL</span></div>
+        <div class="profile-main"><div class="avatar" aria-hidden="true"><span>✳</span><i></i></div><div><div class="eyebrow">WELCOME BACK</div><h2 id="playerName">PLAYER ONE</h2><div class="rank-label">ROOKIE · LEVEL <b id="profileLevel">01</b></div></div></div>
+        <div class="profile-xp"><div class="xp-label"><span>EXPERIENCE</span><b id="xpLabel">0 XP</b></div><div class="xp-track"><i id="xpBar"></i></div></div>
+        <div class="wallet"><div><span class="currency gold">◆</span><span>GOLD</span><b id="goldValue">0</b></div><div><span class="currency token">◈</span><span>TOKEN</span><b id="tokenValue">0</b></div><div><span class="currency coin">●</span><span>COIN</span><b id="coinValue">0</b></div></div>
+        <button class="text-button" id="statsToggle" aria-expanded="false">PLAYER STATISTICS <span>＋</span></button>
+        <div class="stats-grid" id="statsPanel" hidden><div><b id="knownWords">0</b><span>KNOWN WORDS</span></div><div><b id="missedWords">0</b><span>MISSED WORDS</span></div><div><b id="correctKeys">0</b><span>CORRECT KEYS</span></div><div><b id="wrongKeys">0</b><span>WRONG KEYS</span></div></div>
+        <label class="name-edit">PLAYER NAME<input id="nameInput" maxlength="16" value="PLAYER ONE" autocomplete="off"></label>
+      </aside>
+      <section class="hero"><div class="hero-orbit orbit-one"></div><div class="hero-orbit orbit-two"></div><div class="hero-content"><div class="hero-overline"><span></span> WORDS IN MOTION</div><h1>MISTAKE<span>.</span></h1><p class="hero-copy">Find your rhythm.<br><em>Own every keystroke.</em></p><div class="hero-metrics"><div><b>01</b><span>FOCUS</span></div><i></i><div><b>∞</b><span>REPEAT</span></div><i></i><div><b>100%</b><span>YOU</span></div></div></div><button id="playButton" class="play-button"><span class="play-icon">▶</span><span>OYNA</span><small>ENTER THE ARENA</small></button></section>
+      <aside class="leader-panel panel"><div class="panel-kicker">COMPETITIVE <span class="live-tag">TOP 100</span></div><div class="leader-heading"><h2>LEADERBOARD</h2><span>SEASON 01</span></div><div id="leaderList" class="leader-list"><div class="leader-empty">Sıralama yükleniyor...</div></div><div class="leader-foot"><span class="status-dot"></span> GLOBAL RANKING <span id="leaderStatus">CONNECTING</span></div></aside>
+      <nav class="bottom-nav"><button data-view="shop">✳ <span>SHOP</span></button><button data-view="themes">◐ <span>THEMES</span></button><span class="build-label">MISTAKE / 0.2.0</span></nav>
+    </section>
+    <section id="gameScreen" class="game-screen screen"><div class="game-top"><button id="backHome" class="back-button">← MENU</button><div class="game-stage">STAGE <b id="gameLevel">01</b><span id="stageProgress">0 / 10 WORDS</span></div><div class="score-box"><span>SCORE</span><b id="scoreValue">000000</b></div></div><canvas id="arena" aria-label="Düşen kelimeleri yazma oyun alanı"></canvas><div class="game-bottom"><div><span class="hud-label">COMBO</span><b id="comboValue">×0</b></div><div class="typing-hint">TYPE THE WORDS <span>→</span> CLEAR THE FIELD</div><div><span class="hud-label">ERRORS</span><b id="errorValue">0</b></div></div></section>
+    <section id="resultScreen" class="modal-screen screen"><div class="modal-card"><div class="panel-kicker">SESSION COMPLETE</div><h2 id="resultTitle">RUN OVER</h2><div class="result-score" id="finalScore">0</div><p id="resultSummary">Good run. Try again.</p><button class="primary-button" id="saveScore">SAVE SCORE</button><button class="text-button centered" id="resultHome">BACK TO MENU</button></div></section>
+    <section id="levelScreen" class="modal-screen screen"><div class="modal-card"><div class="panel-kicker">LEVEL CLEARED</div><h2>STAGE <span id="clearedLevel">01</span></h2><p>Ritmini koru. Bir sonraki aşama seni bekliyor.</p><button class="primary-button" id="nextLevel">CONTINUE →</button></div></section>
+    <section id="shopScreen" class="modal-screen screen"><div class="modal-card wide-card"><button class="close-button" data-close>×</button><div class="panel-kicker">CUSTOMIZATION</div><h2>THE <em>SHOP</em></h2><p class="modal-subtitle">Görünümünü seç. Efektini belirle.</p><div class="shop-grid" id="shopItems"></div></div></section>
+    <section id="themesScreen" class="modal-screen screen"><div class="modal-card wide-card"><button class="close-button" data-close>×</button><div class="panel-kicker">MAKE IT YOURS</div><h2>VISUAL <em>THEMES</em></h2><div class="theme-grid" id="themeItems"></div></div></section>
+  </main>
+  <script type="module" src="js/app.js"></script>
 </body>
 </html>
