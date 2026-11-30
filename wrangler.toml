@@ -1,0 +1,8 @@
+name = "mistake-api"
+main = "worker/index.js"
+compatibility_date = "2026-12-01"
+
+[[d1_databases]]
+binding = "DB"
+database_name = "mistake-db"
+database_id = "PASTE_D1_DATABASE_ID_HERE"

@@ -1,17 +1,10 @@
-name: Deploy API
+name: Legacy Deno Deploy (disabled)
+# Deno Deploy Classic is no longer used by this project.
+# The API is being migrated to Cloudflare Workers.
 on:
-  push:
-    branches: [main]
-    paths: ["deno-api/**", "deno.json"]
+  workflow_dispatch:
 jobs:
-  deploy:
+  disabled:
     runs-on: ubuntu-latest
-    permissions:
-      id-token: write
-      contents: read
     steps:
-      - uses: actions/checkout@v4
-      - uses: denoland/deployctl@v1
-        with:
-          project: mistake-leaderboard
-          entrypoint: deno-api/api.ts
+      - run: echo "Legacy Deno deployment is disabled."
